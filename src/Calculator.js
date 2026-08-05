@@ -1,22 +1,42 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clickSound from "./ClickSound.m4a";
 import { memo } from "react";
+import { useCallback } from "react";
 
 const Calculator = memo(function ({ workouts, allowSound }) {
+  //no of excersices
   const [number, setNumber] = useState(workouts.at(0).numExercises);
   const [sets, setSets] = useState(3);
   const [speed, setSpeed] = useState(90);
   const [durationBreak, setDurationBreak] = useState(5);
+  const [duration, setduration] = useState();
 
-  const duration = (number * sets * speed) / 60 + (sets - 1) * durationBreak;
+  useEffect(() => {
+    setduration((number * sets * speed) / 60 + (sets - 1) * durationBreak);
+  }, [number, sets, speed, durationBreak]);
+
+  useEffect(
+    function () {
+      const playSound = function () {
+        if (!allowSound) return;
+        const sound = new Audio(clickSound);
+        sound.play();
+      };
+      playSound();
+    },
+    [duration, allowSound],
+  );
+
+  function HandleInc() {
+    setduration((duration) => Math.floor(duration) + 1);
+  }
+  function HandleDec() {
+    setduration((duration) => Math.floor(duration) - 1);
+  }
+
+  // const duration = (number * sets * speed) / 60 + (sets - 1) * durationBreak;
   const mins = Math.floor(duration);
   const seconds = (duration - mins) * 60;
-
-  const playSound = function () {
-    if (!allowSound) return;
-    const sound = new Audio(clickSound);
-    sound.play();
-  };
 
   return (
     <>
@@ -62,19 +82,27 @@ const Calculator = memo(function ({ workouts, allowSound }) {
             min="1"
             max="10"
             value={durationBreak}
-            onChange={(e) => setDurationBreak(e.target.value)}
+            onChange={(e) => {
+              setDurationBreak(e.target.value);
+              setduration(
+                (number * sets * speed) / 60 + (sets - 1) * durationBreak,
+              );
+            }}
           />
           <span>{durationBreak} minutes/break</span>
         </div>
       </form>
       <section>
-        <button onClick={() => {}}>–</button>
+        <button onClick={HandleDec}>–</button>
         <p>
+          {/* {setDuration(
+            (number * sets * speed) / 60 + (sets - 1) * durationBreak,
+          )} */}
           {mins < 10 && "0"}
           {mins}:{seconds < 10 && "0"}
           {seconds}
         </p>
-        <button onClick={() => {}}>+</button>
+        <button onClick={HandleInc}>+</button>
       </section>
     </>
   );
